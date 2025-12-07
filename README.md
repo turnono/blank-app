@@ -1,19 +1,34 @@
-# 🎈 Blank app template
+# 🎙️ Supertonic On-Device TTS Studio
 
-A simple Streamlit app template for you to modify!
+A local-first Streamlit app that wraps [Supertone's Supertonic](https://github.com/supertone-inc/supertonic) ONNX release.  
+Drop in your narration script, pick a preset voice, and generate lifelike speech entirely on your machine—no API keys or cloud calls.
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://blank-app-template.streamlit.app/)
+## Features
 
-### How to run it on your own machine
+- 🔊 Four ready-to-use Supertonic voices (2× female, 2× male)
+- 📝 Long-form aware chunking for natural pacing, with a toggle to keep everything in a single take
+- 🎚️ Controls for denoising steps and speech speed
+- 💾 Downloadable WAV output plus built-in playback
+- 📦 Automatic model & preset download from Hugging Face on first run (cached in `assets/`)
 
-1. Install the requirements
+## Getting started
 
-   ```
-   $ pip install -r requirements.txt
-   ```
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
 
-2. Run the app
+The first launch pulls ~400 MB of ONNX checkpoints and voice styles from [`hf.co/Supertone/supertonic`](https://huggingface.co/Supertone/supertonic) and stores them under `assets/`. Subsequent runs reuse the cached files.
 
-   ```
-   $ streamlit run streamlit_app.py
-   ```
+## Custom voices
+
+Supertonic voice presets are simple JSON files. To add your own:
+
+1. Drop the preset (e.g., `MyVoice.json`) into `assets/voice_styles/`.
+2. Restart the Streamlit server.
+3. The new voice automatically appears in the selector.
+
+## Credits & licenses
+
+- Sample code is based on the official MIT-licensed Supertonic helper scripts.
+- ONNX checkpoints and voice styles originate from the [`Supertone/supertonic`](https://huggingface.co/Supertone/supertonic) release and follow the OpenRAIL-M model license.
