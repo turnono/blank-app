@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <style>
+    .title { font: 28px 'Helvetica Neue', Helvetica, Arial, sans-serif; fill: #111; }
+    .subtitle { font: 18px 'Helvetica Neue', Helvetica, Arial, sans-serif; fill: #555; }
+    .label { font: 15px 'Helvetica Neue', Helvetica, Arial, sans-serif; fill: #333; }
+    .mono { font: 13px 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; fill: #222; }
+    .badge { font: 12px 'Helvetica Neue', Helvetica, Arial, sans-serif; fill: #fff; }
+  </style>
+  <rect width="960" height="540" rx="22" ry="22" fill="#f8fafc" stroke="#d0d7de" />
+  <text x="60" y="80" class="title">Supertonic On-Device TTS Studio</text>
+  <text x="60" y="110" class="subtitle">Local TTS + Whisper dictation (Streamlit)</text>
+
+  <rect x="60" y="140" width="500" height="220" rx="18" ry="18" fill="#fff" stroke="#cbd5e1" />
+  <text x="80" y="170" class="label">Narration script</text>
+  <rect x="80" y="190" width="460" height="150" fill="#f1f5f9" stroke="#d7e3f4" />
+  <text x="95" y="215" class="mono">"Welcome to the Supertonic studio..."</text>
+
+  <rect x="60" y="380" width="500" height="110" rx="18" ry="18" fill="#fff" stroke="#cbd5e1" />
+  <text x="80" y="410" class="label">Voice dictation (beta)</text>
+  <rect x="80" y="430" width="160" height="32" rx="16" ry="16" fill="#2563eb" />
+  <text x="115" y="452" class="badge">Record</text>
+  <rect x="260" y="430" width="220" height="32" rx="9" ry="9" fill="#e2e8f0" />
+  <text x="274" y="451" class="label">ASR model: base</text>
+
+  <rect x="600" y="140" width="300" height="220" rx="18" ry="18" fill="#fff" stroke="#cbd5e1" />
+  <text x="620" y="170" class="label">Generation controls</text>
+  <text x="620" y="205" class="label">Voice style ▸ Nova Female</text>
+  <text x="620" y="235" class="label">Denoising steps ▸ 5</text>
+  <text x="620" y="265" class="label">Speech speed ▸ 1.05×</text>
+  <text x="620" y="295" class="label">Auto chunk long-form ▸ On</text>
+
+  <rect x="600" y="380" width="300" height="110" rx="18" ry="18" fill="#fff" stroke="#cbd5e1" />
+  <text x="620" y="410" class="label">Result</text>
+  <rect x="620" y="430" width="220" height="32" rx="16" ry="16" fill="#0f172a" />
+  <text x="660" y="452" class="badge">Download WAV</text>
+</svg>
+

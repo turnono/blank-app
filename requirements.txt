@@ -3,3 +3,4 @@ numpy>=1.26
 soundfile>=0.12
 onnxruntime>=1.23
 huggingface_hub>=1.2
+faster-whisper>=1.1

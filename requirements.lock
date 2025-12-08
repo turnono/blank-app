@@ -1,0 +1,8 @@
+# NOTE: Generated via `pip freeze --exclude-editable` on Python 3.10
+faster-whisper==1.1.0
+huggingface-hub==1.2.4
+numpy==1.26.4
+onnxruntime==1.23.0
+soundfile==0.12.1
+streamlit==1.33.0
+

@@ -2,8 +2,10 @@ import io
 import time
 from pathlib import Path
 
+import numpy as np
 import soundfile as sf
 import streamlit as st
+from faster_whisper import WhisperModel
 
 from supertonic_tts import (
     DEFAULT_SAMPLE_TEXT,
@@ -49,6 +51,48 @@ voice_styles = preset_voice_style_paths(assets_dir)
 @st.cache_resource
 def get_voice_style(style_path: str):
     return load_voice_style([style_path], verbose=False)
+
+
+@st.cache_resource(show_spinner="Loading Whisper ASR model (first use downloads the weights)...")
+def bootstrap_asr(model_size: str):
+    return WhisperModel(
+        model_size,
+        device="auto",
+        compute_type="int8_float32",
+    )
+
+
+def _resample_to_16k(audio: np.ndarray, orig_sr: int) -> np.ndarray:
+    if audio.size == 0:
+        return audio.astype(np.float32)
+    if orig_sr == 16000:
+        return audio.astype(np.float32)
+    duration = audio.shape[0] / float(orig_sr)
+    target_len = max(int(duration * 16000), 1)
+    x_old = np.linspace(0.0, duration, num=audio.shape[0], endpoint=False)
+    x_new = np.linspace(0.0, duration, num=target_len, endpoint=False)
+    resampled = np.interp(x_new, x_old, audio)
+    return resampled.astype(np.float32)
+
+
+def transcribe_audio_bytes(audio_bytes: bytes, model_size: str):
+    model = bootstrap_asr(model_size)
+    with sf.SoundFile(io.BytesIO(audio_bytes)) as audio_file:
+        audio = audio_file.read(dtype="float32")
+        sample_rate = audio_file.samplerate
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    audio = _resample_to_16k(audio, sample_rate)
+    if audio.size == 0:
+        return "", None
+    segments, info = model.transcribe(
+        audio,
+        beam_size=5,
+        vad_filter=True,
+        temperature=0.0,
+    )
+    transcript = " ".join(segment.text.strip() for segment in segments).strip()
+    return transcript, info
 
 
 def synthesize_to_wav_bytes(
@@ -103,6 +147,65 @@ prompt = st.text_area(
     if auto_pause
     else "Batch mode disabled—text will be synthesized as a single block.",
 )
+
+st.markdown("### 🎤 Voice dictation (beta)")
+st.caption(
+    "Record speech locally and let Whisper (via `faster-whisper`) drop the transcription into your script—no cloud calls."
+)
+dict_cols = st.columns([2, 1])
+audio_clip = dict_cols[0].audio_input(
+    'Press "Start recording" or upload a short clip (WAV / MP3 / M4A).',
+    key="dictation_audio",
+)
+asr_model_choice = dict_cols[1].selectbox(
+    "ASR model size",
+    options=["tiny", "base", "small"],
+    index=1,
+    help="Tiny loads fastest, small is most accurate. All run fully on-device.",
+)
+insert_mode = st.radio(
+    "Insert transcription as",
+    options=["Append", "Replace"],
+    horizontal=True,
+)
+transcribe_clicked = st.button(
+    "Transcribe speech into script",
+    use_container_width=True,
+    disabled=audio_clip is None,
+)
+
+if transcribe_clicked:
+    if audio_clip is None:
+        st.warning("Record or upload audio before transcribing.")
+    else:
+        with st.spinner("Transcribing speech locally..."):
+            try:
+                transcript_text, asr_info = transcribe_audio_bytes(
+                    audio_clip.getvalue(), asr_model_choice
+                )
+            except Exception as exc:
+                st.error(f"Transcription failed: {exc}")
+                transcript_text = ""
+                asr_info = None
+        if transcript_text:
+            cleaned = transcript_text.strip()
+            if insert_mode == "Replace":
+                st.session_state[SCRIPT_KEY] = cleaned
+            else:
+                existing = st.session_state.get(SCRIPT_KEY, "")
+                spacer = "" if not existing.strip() else "\n\n"
+                st.session_state[SCRIPT_KEY] = f"{existing.rstrip()}{spacer}{cleaned}"
+            st.success("Transcription added to the narration script.")
+            if asr_info and asr_info.language:
+                if asr_info.language_probability is not None:
+                    confidence = f"(confidence {asr_info.language_probability:.0%})"
+                else:
+                    confidence = ""
+                st.caption(
+                    f"Detected language: `{asr_info.language}` {confidence}".strip()
+                )
+        else:
+            st.warning("No speech detected in the audio clip.")
 
 col1, col2 = st.columns([1, 1])
 generate_clicked = col1.button("Generate speech", type="primary", use_container_width=True)
