@@ -6,6 +6,7 @@ import numpy as np
 import soundfile as sf
 import streamlit as st
 from faster_whisper import WhisperModel
+import av
 
 from supertonic_tts import (
     DEFAULT_SAMPLE_TEXT,
@@ -75,11 +76,47 @@ def _resample_to_16k(audio: np.ndarray, orig_sr: int) -> np.ndarray:
     return resampled.astype(np.float32)
 
 
+def _decode_audio_buffer(audio_bytes: bytes) -> tuple[np.ndarray, int]:
+    """Decode microphone bytes into mono float32 audio + sample rate."""
+    buffer = io.BytesIO(audio_bytes)
+    try:
+        with sf.SoundFile(buffer) as audio_file:
+            audio = audio_file.read(dtype="float32")
+            sample_rate = audio_file.samplerate
+            return audio, sample_rate
+    except RuntimeError:
+        buffer.seek(0)
+
+    try:
+        container = av.open(buffer)
+    except av.AVError as exc:
+        raise ValueError("Unsupported audio container") from exc
+
+    stream = next((s for s in container.streams if s.type == "audio"), None)
+    if stream is None:
+        raise ValueError("Audio stream missing")
+
+    samples: list[np.ndarray] = []
+    for frame in container.decode(stream):
+        array = frame.to_ndarray(format="flt")
+        if array.ndim > 1:
+            array = array.mean(axis=0)
+        samples.append(array.astype(np.float32))
+
+    if not samples:
+        raise ValueError("No audio frames decoded")
+
+    audio = np.concatenate(samples)
+    sample_rate = stream.rate or 16000
+    return audio, int(sample_rate)
+
+
 def transcribe_audio_bytes(audio_bytes: bytes, model_size: str):
     model = bootstrap_asr(model_size)
-    with sf.SoundFile(io.BytesIO(audio_bytes)) as audio_file:
-        audio = audio_file.read(dtype="float32")
-        sample_rate = audio_file.samplerate
+    try:
+        audio, sample_rate = _decode_audio_buffer(audio_bytes)
+    except ValueError as exc:
+        raise ValueError("Unable to decode audio data") from exc
     if audio.ndim > 1:
         audio = audio.mean(axis=1)
     audio = _resample_to_16k(audio, sample_rate)

@@ -38,6 +38,7 @@ The main text box now doubles as a destination for on-device speech recognition:
 4. Click **Transcribe speech into script** and choose whether to append or replace the existing text.
 
 Everything runs offline using [`faster-whisper`](https://github.com/guillaumekln/faster-whisper); the first run downloads the selected model into Streamlit’s cache, subsequent runs reuse it.
+The recorder accepts WAV, MP3, M4A, and most browser-friendly formats—if the built-in decoder can’t read it, the app transparently falls back to PyAV/FFmpeg for conversion.
 
 ## Contributing
 
